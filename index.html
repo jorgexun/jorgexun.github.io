@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>OneUserApps</title>
+    <meta name="description" content="For the user, not the users">
+    <meta name="theme-color" content="#f7f7f5">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23222'><circle cx='26' cy='26' r='22'/><path d='M55.5 9.5a3.7 3.7 0 0 1 3.7-3.7h31.6a3.7 3.7 0 0 1 3.7 3.7v17.3a19.5 19.5 0 0 1-39 0z'/><polygon points='26,61 42.8,90 9.2,90' stroke='%23222' stroke-width='6' stroke-linejoin='round'/></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..600&family=Urbanist:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+    <!-- text= asks for just the letters on this page, a few KB in all. -->
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..400;1,6..72,300..400&text=OneUserApps%20For%20the%20user%2C%20not&display=block" rel="stylesheet">
 
     <style>
         * {
@@ -18,81 +21,54 @@
 
         html,
         body {
-            width: 100%;
-            min-height: 100%;
-        }
-
-        body {
-            position: relative;
-            min-height: 100svh;
+            height: 100%;
             overflow: hidden;
-            display: flex;
-            align-items: center;
-            padding: 30px 8%;
-            isolation: isolate;
-            color: #171713;
-            background-color: #fafafa;
-            background-image: radial-gradient(
-                circle,
-                rgba(23, 23, 19, 0.08) 0 0.75px,
-                transparent 0.9px
-            );
-            background-size: 10px 10px;
-            background-position: center;
-            font-family: "Outfit", sans-serif;
+            background: #f7f7f5;
+            touch-action: pinch-zoom;
         }
 
-        .background {
+        canvas {
             position: fixed;
             inset: 0;
-            z-index: 0;
-            overflow: hidden;
-            pointer-events: none;
-        }
-
-        .background canvas {
             display: block;
             width: 100%;
             height: 100%;
-            opacity: 0;
-            transition: opacity 1100ms ease;
-        }
-
-        .background.is-rendered canvas {
-            opacity: 1;
         }
 
         main {
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            max-width: 960px;
-            margin: auto;
+            --margin: clamp(24px, 5vw, 80px);
+            position: fixed;
+            left: max(var(--margin), env(safe-area-inset-left));
+            bottom: max(var(--margin), 7vh, env(safe-area-inset-bottom));
+            color: #1d1c1b;
+            font-family: "Newsreader", Georgia, serif;
+            font-optical-sizing: auto;
+            white-space: nowrap;
         }
 
+        /* The negative margins cancel each first letter's side bearing, so
+           the ink itself lines up on the page margin. The round "O" hangs
+           out a hair further to look flush with the "F". */
         h1 {
-            font-size: clamp(36px, 5vw, 64px);
+            margin-left: -0.054em;
+            font-size: clamp(44px, 6.4vw, 112px);
             line-height: 1;
-            font-weight: 400;
+            font-weight: 300;
+            letter-spacing: -0.028em;
         }
 
         p {
-            /* Optical alignment: the small "F" needs a nudge right to sit
-               flush with the round "O" above it. */
-            margin: 6px 0 0 0.18em;
-            color: #6f6f69;
-            /* Outfit has no italic; Urbanist is a close match that does. */
-            font-family: "Urbanist", "Outfit", sans-serif;
-            font-size: clamp(12px, 1.3vw, 15px);
-            line-height: 1.5;
-            letter-spacing: 0.075em;
+            /* Pulled down so the baseline, not the line box, sits on the
+               bottom margin. */
+            margin: 0.85em 0 -0.28em -0.04em;
+            color: #6d6a67;
+            font-size: clamp(15px, 1.3vw, 21px);
+            line-height: 1;
         }
     </style>
 </head>
 <body>
-    <div class="background" aria-hidden="true">
-        <canvas></canvas>
-    </div>
+    <canvas aria-hidden="true"></canvas>
 
     <main>
         <h1>OneUserApps</h1>
@@ -101,456 +77,581 @@
 
     <script>
         (() => {
-            const background = document.querySelector(".background");
-            const canvas = background.querySelector("canvas");
-
-            // OneUserApps: O, U and A drawn as a circle, a U (rectangle
-            // on a semicircle) and a triangle. x, y are viewport fractions;
-            // r and drift are fractions of viewport height. sx / sy / sr are
-            // angular speeds in rad/s; rot is the resting tilt in radians.
-            const shapes = [
-                { kind: "circle", rot: 0.00,
-                  x: 0.22, y: 0.32, r: 0.42, depth: 0.6,
-                  drift: 0.055, sx: 0.14, sy: 0.11, sr: 0.09, phase: 0.0 },
-                { kind: "u", rot: -0.15,
-                  x: 0.52, y: 0.66, r: 0.42, depth: 0.85,
-                  drift: 0.060, sx: 0.10, sy: 0.13, sr: 0.08, phase: 3.1 },
-                { kind: "triangle", rot: 0.20,
-                  x: 0.80, y: 0.36, r: 0.42, depth: 1.1,
-                  drift: 0.065, sx: 0.12, sy: 0.15, sr: 0.11, phase: 1.7 }
-            ];
-            const shapeCount = shapes.length;
-            const kindIds = { circle: 0, u: 1, triangle: 2 };
-            // Relative to a shape's size r: the U's straight sides, the
-            // triangle's half side and the corner rounding.
-            const uSide = 1.3;
-            const triangleHalf = 0.95;
-            const cornerRadius = 0.14;
-            const inkColor = "rgba(31, 31, 26, 0.12)";
-
+            const canvas = document.querySelector("canvas");
+            const main = document.querySelector("main");
             const gl = canvas.getContext("webgl2", {
-                alpha: true,
                 antialias: false,
-                depth: false,
-                powerPreference: "low-power",
-                premultipliedAlpha: false
+                alpha: false
             });
-            let glProgram = null;
-            let shapesLocation = null;
-            let deviceScaleLocation = null;
-            let fallback = null;
-            const shapeUniforms = new Float32Array(shapeCount * 4);
 
-            if (gl) {
-                const vertexSource = `#version 300 es
-                    in vec2 a_position;
+            // Without WebGL the page is simply the title on paper.
+            if (!gl) {
+                return;
+            }
 
-                    void main() {
-                        gl_Position = vec4(a_position, 0.0, 1.0);
+            const minutiaeCount = 44;
+            const pressWidth = 112;
+            const pressHeight = 70;
+            const tau = 2 * Math.PI;
+
+            // ---- One print per visitor ---------------------------------
+
+            // The seed is a random number that never leaves this browser.
+            // The print is the visitor's own: here again tomorrow, and not
+            // shown to anyone else.
+            function visitorSeed() {
+                const fresh = 1 + Math.floor(Math.random() * 1e9);
+
+                try {
+                    const saved = Number(localStorage.getItem("print"));
+
+                    if (saved) {
+                        return saved;
                     }
-                `;
 
-                const fragmentSource = `#version 300 es
-                    precision highp float;
+                    localStorage.setItem("print", fresh);
+                } catch {
+                    // Storage is blocked: a print for this visit only.
+                }
 
-                    // xy = centre, z = size, w = rotation.
-                    uniform vec4 u_shapes[${shapeCount}];
-                    uniform float u_deviceScale;
+                return fresh;
+            }
 
-                    const int KINDS[${shapeCount}] = int[](
-                        ${shapes.map((shape) => kindIds[shape.kind]).join(", ")}
+            // mulberry32
+            function randomFrom(seed) {
+                return () => {
+                    seed = seed + 0x6D2B79F5 | 0;
+                    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+                    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+                };
+            }
+
+            const random = randomFrom(visitorSeed());
+            const shape = [random() * 90, random() * 90, random(), random()];
+
+            // Points where a ridge ends or forks, in units of the print's
+            // size, alternating between the two directions of spin.
+            const minutiae = new Float32Array(minutiaeCount * 3);
+
+            for (let i = 0; i < minutiaeCount; i++) {
+                const angle = random() * tau;
+                const radius = 0.13 + 1.0 * Math.sqrt(random());
+                minutiae[i * 3] = Math.cos(angle) * radius;
+                minutiae[i * 3 + 1] = Math.sin(angle) * radius;
+                minutiae[i * 3 + 2] = i % 2 ? 1 : -1;
+            }
+
+            // ---- Shaders -----------------------------------------------
+
+            const vertexShader = `#version 300 es
+                void main() {
+                    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+                    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+                }`;
+
+            const noise = `
+                float hash(vec2 p) {
+                    p = fract(p * vec2(0.1031, 0.1030));
+                    p += dot(p, p.yx + 33.33);
+                    return fract((p.x + p.y) * p.x);
+                }
+
+                float noise(vec2 p) {
+                    vec2 i = floor(p), f = fract(p);
+                    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+                    return mix(
+                        mix(hash(i), hash(i + vec2(1, 0)), f.x),
+                        mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x),
+                        f.y
+                    );
+                }`;
+
+            // The ridge pattern, drawn once per size into a texture. A print
+            // is a smooth flow plus a few dozen spiral points, which become
+            // the ridge endings and forks. Stored as cos and sin of the
+            // phase, so it interpolates cleanly and can be set in motion.
+            const ridgeShader = `#version 300 es
+                precision highp float;
+                uniform vec2 uSize;
+                uniform float uScale;
+                uniform vec2 uCore;
+                uniform float uUnit;
+                uniform float uPeriod;
+                uniform vec4 uShape;
+                uniform vec3 uMinutiae[${minutiaeCount}];
+                out vec4 color;
+                ${noise}
+
+                vec2 bend(vec2 p) {
+                    return 0.30 * vec2(
+                        noise(p * 1.5 + uShape.xy),
+                        noise(p * 1.5 + uShape.yx + 31.0)
+                    ) + 0.055 * vec2(
+                        noise(p * 4.2 + uShape.yx),
+                        noise(p * 4.2 + uShape.xy + 13.0)
+                    );
+                }
+
+                void main() {
+                    vec2 p = gl_FragCoord.xy / uScale;
+                    p.y = uSize.y - p.y;
+                    vec2 origin = (p - uCore) / uUnit;
+                    // Bent by noise, except at the core, which stays put.
+                    vec2 q = origin + bend(origin) - bend(vec2(0.0));
+
+                    float tilt = (uShape.z - 0.5) * 0.7;
+                    q = mat2(cos(tilt), -sin(tilt), sin(tilt), cos(tilt)) * q;
+
+                    // A whorl around a short upright spine, settling into
+                    // level arches further down.
+                    float spine = clamp(q.y, -0.07, 0.05 + 0.06 * uShape.w);
+                    // The third component rounds off the crease along the spine.
+                    float whorl = length(vec3(
+                        (q - vec2(0.0, spine)) * vec2(1.12, 0.90),
+                        0.45 * uPeriod / uUnit
+                    ));
+                    float arch = 1.02 - 0.62 * q.y + 0.35 * q.x * q.x;
+                    float blend = clamp(0.5 + (arch - whorl) / 0.44, 0.0, 1.0);
+                    float flow = mix(arch, whorl, blend)
+                        - 0.22 * blend * (1.0 - blend);
+
+                    float phase = ${tau} * flow * uUnit / uPeriod;
+
+                    for (int i = 0; i < ${minutiaeCount}; i++) {
+                        vec2 d = origin - uMinutiae[i].xy;
+                        phase += uMinutiae[i].z * atan(d.y, d.x);
+                    }
+
+                    color = vec4(
+                        cos(phase) * 0.5 + 0.5, sin(phase) * 0.5 + 0.5, 0.0, 1.0
+                    );
+                }`;
+
+            const inkShader = `#version 300 es
+                precision highp float;
+                uniform vec2 uSize;
+                uniform float uDpr;
+                uniform vec2 uCore;
+                uniform float uUnit;
+                uniform float uPeriod;
+                uniform vec4 uText;
+                uniform float uFlow;
+                uniform float uGrown;
+                uniform vec3 uTouch;
+                uniform vec2 uDrag;
+                uniform sampler2D uRidges;
+                uniform sampler2D uPress;
+                out vec4 color;
+                ${noise}
+
+                void main() {
+                    vec2 p = gl_FragCoord.xy / uDpr;
+                    p.y = uSize.y - p.y;
+
+                    // Skin gives way under the finger: ridges spread away
+                    // from the contact and are dragged along by it.
+                    vec2 d = p - uTouch.xy;
+                    float reach = uUnit * 0.24;
+                    float give = exp(-dot(d, d) / (reach * reach));
+                    vec2 skin = p - (d * 0.30 * uTouch.z + uDrag) * give;
+
+                    vec2 wave = texture(
+                        uRidges, vec2(skin.x, uSize.y - skin.y) / uSize
+                    ).rg * 2.0 - 1.0;
+                    // Angular distance from the middle of the nearest ridge.
+                    float off = mod(
+                        abs(atan(wave.y, wave.x) - uFlow), ${tau}
+                    );
+                    off = min(off, ${tau} - off);
+
+                    float press = texture(uPress, p / uSize).r;
+                    float fromCore = length((p - uCore) / uUnit * vec2(0.92, 0.80));
+                    float body = 1.0 - smoothstep(0.25, 1.12, fromCore);
+                    // At the start the ridges grow outwards from the core.
+                    body *= 1.0 - smoothstep(
+                        uGrown * 1.5 - 0.35, uGrown * 1.5, fromCore
                     );
 
-                    out vec4 fragColor;
+                    // Ridges keep clear of the lettering.
+                    vec2 toText = max(abs(p - uText.xy) - uText.zw, 0.0);
+                    float clear = smoothstep(0.0, uUnit * 0.20, length(toText));
 
-                    float softMin(float a, float b, float k) {
-                        float h = clamp(
-                            0.5 + 0.5 * (b - a) / k,
-                            0.0,
-                            1.0
-                        );
-                        return mix(b, a, h) - k * h * (1.0 - h);
-                    }
+                    float grain = noise(p * 1.15) * 0.6
+                        + noise(p * 0.33 + 9.0) * 0.4;
+                    float blot = noise(p * 0.022 + 4.0) * 0.6
+                        + noise(p * 0.06) * 0.4;
+                    float ink = clamp(
+                        press * (0.70 + 0.55 * blot) * mix(0.18, 1.0, clear),
+                        0.0, 1.0
+                    );
 
-                    const float U_SIDE = ${uSide.toFixed(3)};
-                    const float TRIANGLE_HALF = ${triangleHalf.toFixed(3)};
-                    const float CORNER = ${cornerRadius.toFixed(3)};
+                    // Measured in pixels along the real slope of the flow, so
+                    // lines keep their weight where ridges fan out instead of
+                    // swelling into blots. Below the floor the texture's own
+                    // rounding would start to show.
+                    float regular = ${tau} / (uPeriod * uDpr);
+                    float slope = length(vec2(
+                        length(dFdx(wave)), length(dFdy(wave))
+                    ));
+                    float level = 1.0 - smoothstep(0.2, 0.8, slope / regular);
+                    slope = max(slope, mix(0.08, 0.28, ink) * regular);
+                    float radian = min(
+                        (1.0 + 0.45 * give * uTouch.z) / regular, 1.0 / slope
+                    );
+                    // Uneven edges, except where a new ridge is just forming.
+                    float halfWidth = mix(0.24, 0.32, body) + 1.90 * ink
+                        + (grain - 0.5) * (0.10 + 0.70 * ink) * (1.0 - level);
+                    float cover = smoothstep(
+                        -0.6, 0.6, halfWidth * radian - off / slope
+                    );
 
-                    // Sharp U: sides at |x| = r up to y = top, closed
-                    // below by a semicircle centred at (0, c).
-                    float sdSharpU(vec2 p, float r, float top, float c) {
-                        p.x = abs(p.x);
+                    // Sweat pores: pinpricks along the middle of heavy ridges.
+                    vec2 cell = floor(p / 8.5);
+                    vec2 pore = fract(p / 8.5) - 0.5
+                        - (vec2(hash(cell + 3.0), hash(cell + 8.0)) - 0.5) * 0.6;
+                    cover *= 1.0 - 0.85 * smoothstep(0.45, 0.80, ink)
+                        * (1.0 - smoothstep(0.06, 0.15, length(pore)))
+                        * step(0.45, hash(cell))
+                        * (1.0 - smoothstep(0.50, 0.95, off));
+                    // Paper tooth showing through the ink.
+                    cover *= 1.0 - smoothstep(0.62, 0.95, grain)
+                        * (0.28 + 0.30 * ink);
 
-                        if (p.y > top) {
-                            return length(vec2(max(p.x - r, 0.0), p.y - top));
-                        }
+                    vec3 paper = vec3(0.969, 0.969, 0.961);
+                    vec3 dry = vec3(0.700, 0.685, 0.675);
+                    vec3 wet = mix(
+                        vec3(0.835, 0.245, 0.145),
+                        vec3(0.700, 0.130, 0.085),
+                        smoothstep(0.35, 1.0, ink)
+                    );
+                    float alpha = mix(
+                        0.62 * body * clear, 0.96, smoothstep(0.02, 0.42, ink)
+                    );
+                    vec3 c = mix(
+                        paper,
+                        mix(dry, wet, smoothstep(0.0, 0.30, ink)),
+                        cover * alpha
+                    );
+                    // A breath of pigment in the furrows of a firm press.
+                    c = mix(
+                        c, vec3(0.960, 0.720, 0.660),
+                        0.16 * smoothstep(0.55, 1.0, ink) * (1.0 - cover)
+                    );
+                    color = vec4(c, 1.0);
+                }`;
 
-                        if (p.y >= c) {
-                            return max(p.x - r, p.y - top);
-                        }
+            // ---- GL objects --------------------------------------------
 
-                        return max(length(p - vec2(0.0, c)) - r, p.y - top);
-                    }
+            let ridges;
+            let ink;
+            let ridgeTexture;
+            let ridgeTarget;
 
-                    // U centred on its bounding box, with its top corners
-                    // rounded by shrinking the shape and growing it back.
-                    float sdU(vec2 p, float r) {
-                        float k = CORNER * r;
-                        float top = 0.5 * (1.0 + U_SIDE) * r;
-                        float c = top - U_SIDE * r;
-                        return sdSharpU(p, r - k, top - k, c) - k;
-                    }
+            function createProgram(fragmentShader) {
+                const program = gl.createProgram();
+                const sources = [
+                    [gl.VERTEX_SHADER, vertexShader],
+                    [gl.FRAGMENT_SHADER, fragmentShader]
+                ];
 
-                    // Point-up equilateral triangle centred on its
-                    // centroid; r is half the side length.
-                    float sdTriangle(vec2 p, float r) {
-                        const float k = sqrt(3.0);
-                        p.x = abs(p.x) - r;
-                        p.y = p.y + r / k;
-
-                        if (p.x + k * p.y > 0.0) {
-                            p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;
-                        }
-
-                        p.x -= clamp(p.x, -2.0 * r, 0.0);
-                        return -length(p) * sign(p.y);
-                    }
-
-                    float sdShape(int kind, vec2 p, float r) {
-                        if (kind == 1) {
-                            return sdU(p, r);
-                        }
-
-                        if (kind == 2) {
-                            // Inset so the rounded edges stay in place.
-                            float k = CORNER * r;
-                            return sdTriangle(
-                                p,
-                                TRIANGLE_HALF * r - k * sqrt(3.0)
-                            ) - k;
-                        }
-
-                        return length(p) - r;
-                    }
-
-                    void main() {
-                        vec2 point = gl_FragCoord.xy / u_deviceScale;
-                        float field = 1e6;
-
-                        for (int i = 0; i < ${shapeCount}; i++) {
-                            vec4 shape = u_shapes[i];
-                            float c = cos(shape.w);
-                            float s = sin(shape.w);
-                            vec2 local = mat2(c, -s, s, c)
-                                * (point - shape.xy);
-                            float outlineDistance = abs(
-                                sdShape(KINDS[i], local, shape.z)
-                            );
-                            field = softMin(field, outlineDistance, 18.0);
-                        }
-
-                        float strokeAlpha = 1.0
-                            - smoothstep(0.6, 1.6, field);
-                        fragColor = vec4(
-                            vec3(0.12, 0.12, 0.1),
-                            strokeAlpha * 0.12
-                        );
-                    }
-                `;
-
-                function createShader(type, source) {
+                for (const [type, source] of sources) {
                     const shader = gl.createShader(type);
                     gl.shaderSource(shader, source);
                     gl.compileShader(shader);
-
-                    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-                        console.warn(gl.getShaderInfoLog(shader));
-                        gl.deleteShader(shader);
-                        return null;
-                    }
-
-                    return shader;
+                    gl.attachShader(program, shader);
                 }
 
-                const vertexShader = createShader(
-                    gl.VERTEX_SHADER,
-                    vertexSource
-                );
-                const fragmentShader = createShader(
-                    gl.FRAGMENT_SHADER,
-                    fragmentSource
-                );
+                gl.linkProgram(program);
 
-                if (vertexShader && fragmentShader) {
-                    const program = gl.createProgram();
-                    gl.attachShader(program, vertexShader);
-                    gl.attachShader(program, fragmentShader);
-                    gl.linkProgram(program);
-                    gl.deleteShader(vertexShader);
-                    gl.deleteShader(fragmentShader);
-
-                    if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
-                        glProgram = program;
-                    } else {
-                        console.warn(gl.getProgramInfoLog(program));
-                        gl.deleteProgram(program);
-                    }
+                if (
+                    !gl.getProgramParameter(program, gl.LINK_STATUS)
+                    && !gl.isContextLost()
+                ) {
+                    console.error(gl.getProgramInfoLog(program));
                 }
 
-                if (glProgram) {
-                    const positionLocation = gl.getAttribLocation(
-                        glProgram,
-                        "a_position"
-                    );
-                    shapesLocation = gl.getUniformLocation(
-                        glProgram,
-                        "u_shapes"
-                    );
-                    deviceScaleLocation = gl.getUniformLocation(
-                        glProgram,
-                        "u_deviceScale"
-                    );
-
-                    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-                    gl.bufferData(
-                        gl.ARRAY_BUFFER,
-                        new Float32Array([
-                            -1, -1,
-                             3, -1,
-                            -1,  3
-                        ]),
-                        gl.STATIC_DRAW
-                    );
-                    gl.enableVertexAttribArray(positionLocation);
-                    gl.vertexAttribPointer(
-                        positionLocation,
-                        2,
-                        gl.FLOAT,
-                        false,
-                        0,
-                        0
-                    );
-                    gl.useProgram(glProgram);
-                    gl.clearColor(0, 0, 0, 0);
-                }
+                return {
+                    program,
+                    at: (name) => gl.getUniformLocation(program, name)
+                };
             }
 
-            if (!glProgram) {
-                fallback = canvas.getContext("2d", { alpha: true });
-
-                if (!fallback) {
-                    canvas.remove();
-                    return;
-                }
+            function createTexture(unit) {
+                const texture = gl.createTexture();
+                gl.activeTexture(gl.TEXTURE0 + unit);
+                gl.bindTexture(gl.TEXTURE_2D, texture);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                return texture;
             }
+
+            function createObjects() {
+                ridges = createProgram(ridgeShader);
+                ink = createProgram(inkShader);
+
+                for (const name of ["uFlow", "uGrown", "uTouch", "uDrag"]) {
+                    ink[name] = ink.at(name);
+                }
+
+                ridgeTexture = createTexture(0);
+                ridgeTarget = gl.createFramebuffer();
+                // Unit 1 stays active: it is refilled on every frame.
+                createTexture(1);
+            }
+
+            // ---- Layout ------------------------------------------------
+
+            const core = { x: 0, y: 0 };
+            let width = 0;
+            let height = 0;
+            let unit = 1;
+
+            function layout() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+
+                const landscape = width > height;
+                unit = landscape
+                    ? Math.min(height * 0.74, width * 0.52)
+                    : Math.min(width * 0.74, height * 0.46);
+                core.x = width * (landscape ? 0.655 : 0.54);
+                core.y = height * (landscape ? 0.45 : 0.37);
+
+                // Same number of ridges on every screen, within reason.
+                const period = Math.min(Math.max(unit / 45, 11.5), 22);
+                const scale = Math.max(dpr * 0.75, 1);
+                const ridgeWidth = Math.round(width * scale);
+                const ridgeHeight = Math.round(height * scale);
+
+                gl.activeTexture(gl.TEXTURE0);
+                gl.texImage2D(
+                    gl.TEXTURE_2D, 0, gl.RGBA8, ridgeWidth, ridgeHeight, 0,
+                    gl.RGBA, gl.UNSIGNED_BYTE, null
+                );
+                gl.activeTexture(gl.TEXTURE1);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, ridgeTarget);
+                gl.framebufferTexture2D(
+                    gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D,
+                    ridgeTexture, 0
+                );
+                gl.viewport(0, 0, ridgeWidth, ridgeHeight);
+                gl.useProgram(ridges.program);
+                gl.uniform2f(ridges.at("uSize"), width, height);
+                gl.uniform1f(ridges.at("uScale"), scale);
+                gl.uniform2f(ridges.at("uCore"), core.x, core.y);
+                gl.uniform1f(ridges.at("uUnit"), unit);
+                gl.uniform1f(ridges.at("uPeriod"), period);
+                gl.uniform4f(ridges.at("uShape"), ...shape);
+                gl.uniform3fv(ridges.at("uMinutiae"), minutiae);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+                const box = main.getBoundingClientRect();
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.useProgram(ink.program);
+                gl.uniform2f(ink.at("uSize"), width, height);
+                gl.uniform1f(ink.at("uDpr"), dpr);
+                gl.uniform2f(ink.at("uCore"), core.x, core.y);
+                gl.uniform1f(ink.at("uUnit"), unit);
+                gl.uniform1f(ink.at("uPeriod"), period);
+                gl.uniform4f(
+                    ink.at("uText"),
+                    box.left + box.width / 2, box.top + box.height / 2,
+                    box.width / 2, box.height / 2
+                );
+                gl.uniform1i(ink.at("uRidges"), 0);
+                gl.uniform1i(ink.at("uPress"), 1);
+            }
+
+            // ---- Touch and ink -----------------------------------------
 
             const reducedMotion = window.matchMedia(
                 "(prefers-reduced-motion: reduce)"
             );
-            const startedAt = performance.now();
-            const mouse = {
-                x: 0,
-                y: 0,
-                targetX: 0,
-                targetY: 0,
-                strength: 0,
-                targetStrength: 0
-            };
+            const press = new Float32Array(pressWidth * pressHeight);
+            const pointer = { x: 0, y: 0, down: false, lastMove: -Infinity };
+            const touch = { x: 0, y: 0, force: 0, firmness: 0 };
+            const drag = { x: 0, y: 0 };
+            let startTime = 0;
+            let previousTime = 0;
             let animationFrame = null;
-            let previousFrame = null;
 
-            function deviceScale() {
-                return Math.min(
-                    2,
-                    Math.max(1, window.devicePixelRatio || 1)
+            // Share of the remaining distance to cover in dt seconds.
+            const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
+            const clamp01 = (value) => Math.min(Math.max(value, 0), 1);
+
+            function moveTouch(now, dt) {
+                const time = (now - startTime) / 1000;
+                // Left alone, the finger drifts back to the core and rests.
+                const idle = clamp01((now - pointer.lastMove - 3200) / 2500);
+                const restX = core.x + Math.sin(time * 0.31) * unit * 0.09;
+                const restY = core.y + Math.sin(time * 0.23) * unit * 0.08;
+                const targetX = pointer.x + (restX - pointer.x) * idle;
+                const targetY = pointer.y + (restY - pointer.y) * idle;
+                const follow = ease(dt, idle > 0 ? 1.6 : 7);
+                touch.x += (targetX - touch.x) * follow;
+                touch.y += (targetY - touch.y) * follow;
+
+                touch.firmness += (Number(pointer.down) - touch.firmness)
+                    * ease(dt, 4);
+                const resting = 0.62 + 0.16 * Math.sin(time * 0.8);
+                const force = (idle === 1 ? resting : 0.82)
+                    + 0.55 * touch.firmness;
+                touch.force += (force - touch.force) * ease(dt, 2.2);
+
+                const pullX = (targetX - touch.x) * 0.10;
+                const pullY = (targetY - touch.y) * 0.10;
+                const limit = Math.min(
+                    1, unit * 0.028 / (Math.hypot(pullX, pullY) || 1)
                 );
+                drag.x += (pullX * limit - drag.x) * ease(dt, 9);
+                drag.y += (pullY * limit - drag.y) * ease(dt, 9);
             }
 
-            function resize() {
-                const width = window.innerWidth;
-                const height = window.innerHeight;
-                const scale = deviceScale();
-                const nextWidth = Math.round(width * scale);
-                const nextHeight = Math.round(height * scale);
+            // Ink soaks in under the touch and dries off slowly behind it.
+            function soak(fromX, fromY, dt) {
+                const dry = Math.exp(-dt / 1.5);
+                const wet = ease(dt, 5.5);
+                const radius = unit * (0.235 + 0.09 * touch.firmness);
+                const alongX = touch.x - fromX;
+                const alongY = touch.y - fromY;
+                const lengthSquared = alongX * alongX + alongY * alongY || 1e-6;
 
-                if (
-                    canvas.width !== nextWidth
-                    || canvas.height !== nextHeight
-                ) {
-                    canvas.width = nextWidth;
-                    canvas.height = nextHeight;
+                for (let row = 0; row < pressHeight; row++) {
+                    const y = (row + 0.5) / pressHeight * height - fromY;
 
-                    if (glProgram) {
-                        gl.viewport(0, 0, nextWidth, nextHeight);
+                    for (let column = 0; column < pressWidth; column++) {
+                        const x = (column + 0.5) / pressWidth * width - fromX;
+                        const nearest = clamp01(
+                            (x * alongX + y * alongY) / lengthSquared
+                        );
+                        const dx = x - alongX * nearest;
+                        const dy = (y - alongY * nearest) * 0.86;
+                        const distance = (dx * dx + dy * dy) / (radius * radius);
+                        const index = row * pressWidth + column;
+                        const left = press[index] * dry;
+                        const applied = distance > 4 ? 0
+                            : touch.force * Math.exp(-Math.pow(distance, 1.35));
+                        press[index] = applied > left
+                            ? left + (applied - left) * wet
+                            : left;
                     }
                 }
-
-                if (fallback) {
-                    fallback.setTransform(scale, 0, 0, scale, 0, 0);
-                }
             }
 
+            function step(now, dt) {
+                const { x, y } = touch;
+                moveTouch(now, dt);
+                soak(x, y, dt);
+            }
+
+            // ---- Frames ------------------------------------------------
+
             function draw(now) {
-                const time = (now - startedAt) / 1000;
-                const delta = Math.min(
-                    (now - (previousFrame ?? now)) / 1000,
-                    0.1
+                const time = (now - startTime) / 1000;
+                const still = reducedMotion.matches;
+
+                gl.texImage2D(
+                    gl.TEXTURE_2D, 0, gl.R16F, pressWidth, pressHeight, 0,
+                    gl.RED, gl.FLOAT, press
                 );
-                previousFrame = now;
-
-                const positionEase = 1 - Math.exp(-delta * 5);
-                const strengthEase = 1 - Math.exp(-delta * 2.5);
-                mouse.x += (mouse.targetX - mouse.x) * positionEase;
-                mouse.y += (mouse.targetY - mouse.y) * positionEase;
-                mouse.strength += (mouse.targetStrength - mouse.strength)
-                    * strengthEase;
-
-                resize();
-
-                const width = window.innerWidth;
-                const height = window.innerHeight;
-
-                const states = shapes.map((shape) => {
-                    const parallax = shape.depth * 0.04 * mouse.strength;
-                    return {
-                        kind: shape.kind,
-                        // Counter-clockwise on screen, in radians.
-                        angle: shape.rot + 0.3 * Math.sin(
-                            time * shape.sr * 0.8 + shape.phase * 1.7
-                        ),
-                        x: shape.x * width
-                            + Math.sin(time * shape.sx + shape.phase)
-                                * shape.drift * height
-                            + (mouse.x - width * 0.5) * parallax,
-                        y: shape.y * height
-                            + Math.cos(
-                                time * shape.sy + shape.phase * 1.3
-                            ) * shape.drift * height
-                            + (mouse.y - height * 0.5) * parallax,
-                        r: shape.r * height * (
-                            1 + 0.14 * Math.sin(
-                                time * shape.sr + shape.phase * 2.1
-                            )
-                        )
-                    };
-                });
-
-                if (glProgram) {
-                    states.forEach((state, index) => {
-                        shapeUniforms[index * 4] = state.x;
-                        shapeUniforms[index * 4 + 1] = height - state.y;
-                        shapeUniforms[index * 4 + 2] = state.r;
-                        shapeUniforms[index * 4 + 3] = state.angle;
-                    });
-                    gl.clear(gl.COLOR_BUFFER_BIT);
-                    gl.uniform4fv(shapesLocation, shapeUniforms);
-                    gl.uniform1f(deviceScaleLocation, deviceScale());
-                    gl.drawArrays(gl.TRIANGLES, 0, 3);
-                } else {
-                    fallback.clearRect(0, 0, width, height);
-                    fallback.lineWidth = 2;
-                    fallback.strokeStyle = inkColor;
-                    states.forEach((state) => {
-                        const r = state.r;
-                        fallback.save();
-                        fallback.translate(state.x, state.y);
-                        fallback.rotate(-state.angle);
-                        fallback.beginPath();
-
-                        const corner = cornerRadius * r;
-
-                        if (state.kind === "u") {
-                            const top = -0.5 * (1 + uSide) * r;
-                            const arcY = top + uSide * r;
-                            fallback.moveTo(0, top);
-                            fallback.arcTo(r, top, r, arcY, corner);
-                            fallback.lineTo(r, arcY);
-                            fallback.arc(0, arcY, r, 0, Math.PI);
-                            fallback.arcTo(-r, top, 0, top, corner);
-                            fallback.closePath();
-                        } else if (state.kind === "triangle") {
-                            const half = triangleHalf * r;
-                            const apex = half * 2 / Math.sqrt(3);
-                            fallback.moveTo(0, apex / 2);
-                            fallback.arcTo(half, apex / 2, 0, -apex, corner);
-                            fallback.arcTo(0, -apex, -half, apex / 2, corner);
-                            fallback.arcTo(-half, apex / 2, 0, apex / 2, corner);
-                            fallback.closePath();
-                        } else {
-                            fallback.arc(0, 0, r, 0, 2 * Math.PI);
-                        }
-
-                        fallback.stroke();
-                        fallback.restore();
-                    });
-                }
-
-                background.classList.add("is-rendered");
+                // Ridges well up from the core, one every eleven seconds.
+                gl.uniform1f(ink.uFlow, still ? 0 : time * 0.55 % tau);
+                gl.uniform1f(
+                    ink.uGrown,
+                    still ? 1 : 1 - Math.pow(1 - clamp01(time / 2.6), 3)
+                );
+                gl.uniform3f(ink.uTouch, touch.x, touch.y, touch.force);
+                gl.uniform2f(ink.uDrag, drag.x, drag.y);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
             }
 
             function animate(now) {
+                animationFrame = null;
+
+                if (gl.isContextLost()) {
+                    return;
+                }
+
+                if (reducedMotion.matches) {
+                    // One finished print, held still.
+                    for (let i = 0; i < 90; i++) {
+                        step(startTime, 1 / 30);
+                    }
+
+                    draw(now);
+                    return;
+                }
+
+                step(now, Math.min((now - previousTime) / 1000, 0.05));
+                previousTime = now;
                 draw(now);
 
-                if (
-                    !reducedMotion.matches
-                    && document.visibilityState === "visible"
-                ) {
+                if (document.visibilityState === "visible") {
                     animationFrame = requestAnimationFrame(animate);
-                } else {
-                    animationFrame = null;
                 }
             }
 
             function start() {
                 if (animationFrame === null) {
+                    previousTime = performance.now();
                     animationFrame = requestAnimationFrame(animate);
                 }
             }
 
-            function stop() {
-                if (animationFrame !== null) {
-                    cancelAnimationFrame(animationFrame);
-                    animationFrame = null;
-                }
+            function follow(event) {
+                pointer.x = event.clientX;
+                pointer.y = event.clientY;
+                pointer.lastMove = performance.now();
             }
 
-            reducedMotion.addEventListener("change", () => {
-                stop();
+            function release() {
+                pointer.down = false;
+            }
 
-                if (reducedMotion.matches) {
-                    draw(performance.now());
-                } else {
-                    start();
-                }
-            });
-
-            document.addEventListener("visibilitychange", () => {
-                if (document.visibilityState === "visible") {
-                    start();
-                } else {
-                    stop();
-                }
-            });
-
-            window.addEventListener("pointermove", (event) => {
-                mouse.targetX = event.clientX;
-                mouse.targetY = event.clientY;
-                mouse.targetStrength = 1;
+            window.addEventListener("pointermove", follow, { passive: true });
+            window.addEventListener("pointerdown", (event) => {
+                follow(event);
+                pointer.down = true;
             }, { passive: true });
-
-            document.addEventListener("mouseleave", () => {
-                mouse.targetStrength = 0;
-            });
+            window.addEventListener("pointerup", release);
+            window.addEventListener("pointercancel", release);
+            window.addEventListener("blur", release);
 
             window.addEventListener("resize", () => {
-                draw(performance.now());
+                layout();
+                start();
             }, { passive: true });
+            document.addEventListener("visibilitychange", start);
+            reducedMotion.addEventListener("change", start);
 
-            mouse.x = window.innerWidth * 0.5;
-            mouse.y = window.innerHeight * 0.5;
-            mouse.targetX = mouse.x;
-            mouse.targetY = mouse.y;
+            canvas.addEventListener("webglcontextlost", (event) => {
+                event.preventDefault();
+            });
+            canvas.addEventListener("webglcontextrestored", () => {
+                createObjects();
+                layout();
+                start();
+            });
 
+            createObjects();
+            layout();
+            // The title's box, and so the clearing around it, depends on
+            // the font.
+            document.fonts.ready.then(() => {
+                layout();
+                start();
+            });
+
+            pointer.x = touch.x = core.x;
+            pointer.y = touch.y = core.y;
+            startTime = performance.now();
             start();
         })();
     </script>
