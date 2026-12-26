@@ -89,54 +89,38 @@
                 return;
             }
 
-            const minutiaeCount = 44;
+            const minutiaeCount = 18;
             const pressWidth = 112;
             const pressHeight = 70;
             const tau = 2 * Math.PI;
 
-            // ---- One print per visitor ---------------------------------
+            // ---- The print ---------------------------------------------
 
-            // The seed is a random number that never leaves this browser.
-            // The print is the visitor's own: here again tomorrow, and not
-            // shown to anyone else.
-            function visitorSeed() {
-                const fresh = 1 + Math.floor(Math.random() * 1e9);
-
-                try {
-                    const saved = Number(localStorage.getItem("print"));
-
-                    if (saved) {
-                        return saved;
-                    }
-
-                    localStorage.setItem("print", fresh);
-                } catch {
-                    // Storage is blocked: a print for this visit only.
-                }
-
-                return fresh;
-            }
+            // Every detail of the print follows from this one number, picked
+            // by eye from a few dozen.
+            const seed = 18;
 
             // mulberry32
-            function randomFrom(seed) {
+            function randomFrom(state) {
                 return () => {
-                    seed = seed + 0x6D2B79F5 | 0;
-                    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+                    state = state + 0x6D2B79F5 | 0;
+                    let t = Math.imul(state ^ state >>> 15, 1 | state);
                     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
                     return ((t ^ t >>> 14) >>> 0) / 4294967296;
                 };
             }
 
-            const random = randomFrom(visitorSeed());
-            const shape = [random() * 90, random() * 90, random(), random()];
+            const random = randomFrom(seed);
+            const shape = [random() * 90, random() * 90, random()];
 
             // Points where a ridge ends or forks, in units of the print's
-            // size, alternating between the two directions of spin.
+            // size: denser towards the core, alternating between the two
+            // directions of spin.
             const minutiae = new Float32Array(minutiaeCount * 3);
 
             for (let i = 0; i < minutiaeCount; i++) {
                 const angle = random() * tau;
-                const radius = 0.13 + 1.0 * Math.sqrt(random());
+                const radius = 0.09 + 1.05 * Math.pow(random(), 0.7);
                 minutiae[i * 3] = Math.cos(angle) * radius;
                 minutiae[i * 3 + 1] = Math.sin(angle) * radius;
                 minutiae[i * 3 + 2] = i % 2 ? 1 : -1;
@@ -168,7 +152,7 @@
                 }`;
 
             // The ridge pattern, drawn once per size into a texture. A print
-            // is a smooth flow plus a few dozen spiral points, which become
+            // is a smooth flow plus a handful of spiral points, which become
             // the ridge endings and forks. Stored as cos and sin of the
             // phase, so it interpolates cleanly and can be set in motion.
             const ridgeShader = `#version 300 es
@@ -178,16 +162,16 @@
                 uniform vec2 uCore;
                 uniform float uUnit;
                 uniform float uPeriod;
-                uniform vec4 uShape;
+                uniform vec3 uShape;
                 uniform vec3 uMinutiae[${minutiaeCount}];
                 out vec4 color;
                 ${noise}
 
                 vec2 bend(vec2 p) {
-                    return 0.30 * vec2(
+                    return 0.16 * vec2(
                         noise(p * 1.5 + uShape.xy),
                         noise(p * 1.5 + uShape.yx + 31.0)
-                    ) + 0.055 * vec2(
+                    ) + 0.026 * vec2(
                         noise(p * 4.2 + uShape.yx),
                         noise(p * 4.2 + uShape.xy + 13.0)
                     );
@@ -200,23 +184,36 @@
                     // Bent by noise, except at the core, which stays put.
                     vec2 q = origin + bend(origin) - bend(vec2(0.0));
 
-                    float tilt = (uShape.z - 0.5) * 0.7;
+                    float tilt = (uShape.z - 0.5) * 0.5;
                     q = mat2(cos(tilt), -sin(tilt), sin(tilt), cos(tilt)) * q;
 
-                    // A whorl around a short upright spine, settling into
-                    // level arches further down.
-                    float spine = clamp(q.y, -0.07, 0.05 + 0.06 * uShape.w);
-                    // The third component rounds off the crease along the spine.
+                    // The middle is a whorl around a short upright spine.
+                    // The third component rounds off the crease along it.
+                    float spine = clamp(q.y, -0.03, 0.03);
                     float whorl = length(vec3(
-                        (q - vec2(0.0, spine)) * vec2(1.12, 0.90),
+                        (q - vec2(0.0, spine)) * vec2(1.08, 0.92),
                         0.45 * uPeriod / uUnit
                     ));
-                    float arch = 1.02 - 0.62 * q.y + 0.35 * q.x * q.x;
-                    float blend = clamp(0.5 + (arch - whorl) / 0.44, 0.0, 1.0);
-                    float flow = mix(arch, whorl, blend)
-                        - 0.22 * blend * (1.0 - blend);
 
-                    float phase = ${tau} * flow * uUnit / uPeriod;
+                    // Around it, ridges arch over the top and sweep out to
+                    // the sides, parting from the level ones at the base
+                    // along a line that falls away left and right. Where that
+                    // line meets the whorl are the print's two deltas.
+                    float side = sqrt(q.x * q.x + 0.01);
+                    float slope = 0.5 * q.x / side;
+                    float fall = (q.y - 0.13 - 0.5 * side)
+                        / sqrt(1.0 + slope * slope);
+                    float arches = 0.36 + length(vec2(fall, 0.07));
+
+                    float inside = clamp(
+                        0.5 + (arches - whorl) / 0.28, 0.0, 1.0
+                    );
+                    float flow = mix(arches, whorl, inside)
+                        - 0.14 * inside * (1.0 - inside);
+
+                    // One full turn joins the rings into a single spiral.
+                    float phase = ${tau} * flow * uUnit / uPeriod
+                        + atan(q.y, q.x);
 
                     for (int i = 0; i < ${minutiaeCount}; i++) {
                         vec2 d = origin - uMinutiae[i].xy;
@@ -447,7 +444,7 @@
                 gl.uniform2f(ridges.at("uCore"), core.x, core.y);
                 gl.uniform1f(ridges.at("uUnit"), unit);
                 gl.uniform1f(ridges.at("uPeriod"), period);
-                gl.uniform4f(ridges.at("uShape"), ...shape);
+                gl.uniform3f(ridges.at("uShape"), ...shape);
                 gl.uniform3fv(ridges.at("uMinutiae"), minutiae);
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
                 gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -518,7 +515,7 @@
             function soak(fromX, fromY, dt) {
                 const dry = Math.exp(-dt / 1.5);
                 const wet = ease(dt, 5.5);
-                const radius = unit * (0.235 + 0.09 * touch.firmness);
+                const radius = unit * (0.30 + 0.09 * touch.firmness);
                 const alongX = touch.x - fromX;
                 const alongY = touch.y - fromY;
                 const lengthSquared = alongX * alongX + alongY * alongY || 1e-6;
@@ -561,7 +558,7 @@
                     gl.TEXTURE_2D, 0, gl.R16F, pressWidth, pressHeight, 0,
                     gl.RED, gl.FLOAT, press
                 );
-                // Ridges well up from the core, one every eleven seconds.
+                // The spiral winds outwards, one turn every eleven seconds.
                 gl.uniform1f(ink.uFlow, still ? 0 : time * 0.55 % tau);
                 gl.uniform1f(
                     ink.uGrown,
