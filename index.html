@@ -4,13 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>OneUserApps</title>
-    <meta name="description" content="For the user, not the users">
     <meta name="theme-color" content="#f7f7f5">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23222'><circle cx='26' cy='26' r='22'/><path d='M55.5 9.5a3.7 3.7 0 0 1 3.7-3.7h31.6a3.7 3.7 0 0 1 3.7 3.7v17.3a19.5 19.5 0 0 1-39 0z'/><polygon points='26,61 42.8,90 9.2,90' stroke='%23222' stroke-width='6' stroke-linejoin='round'/></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- text= asks for just the letters on this page, a few KB in all. -->
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..400;1,6..72,300..400&text=OneUserApps%20For%20the%20user%2C%20not&display=block" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300&text=OneUserApps&display=block" rel="stylesheet">
 
     <style>
         * {
@@ -46,24 +45,14 @@
             white-space: nowrap;
         }
 
-        /* The negative margins cancel each first letter's side bearing, so
-           the ink itself lines up on the page margin. The round "O" hangs
-           out a hair further to look flush with the "F". */
+        /* The negative margins cancel the "O"'s side bearing and the space
+           under the baseline, so the ink itself sits on the page margins. */
         h1 {
-            margin-left: -0.054em;
+            margin: 0 0 -0.154em -0.048em;
             font-size: clamp(44px, 6.4vw, 112px);
             line-height: 1;
             font-weight: 300;
             letter-spacing: -0.028em;
-        }
-
-        p {
-            /* Pulled down so the baseline, not the line box, sits on the
-               bottom margin. */
-            margin: 0.85em 0 -0.28em -0.04em;
-            color: #6d6a67;
-            font-size: clamp(15px, 1.3vw, 21px);
-            line-height: 1;
         }
     </style>
 </head>
@@ -72,7 +61,6 @@
 
     <main>
         <h1>OneUserApps</h1>
-        <p>For the user, not <em>the users</em></p>
     </main>
 
     <script>
