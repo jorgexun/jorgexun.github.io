@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Oscar the Great</title>
+    <!-- For people who follow the link, not for search engines. -->
+    <meta name="robots" content="noindex, noimageindex">
+    <meta name="theme-color" content="#f7f7f5">
+    <link rel="icon" href="./icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- text= asks for just the letters on this page, a few KB in all. -->
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300&text=Oscar%20the%20Great&display=block" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: grid;
+            place-content: center;
+            min-height: 100svh;
+            padding: 48px 24px;
+            color: #1d1c1b;
+            background: #f7f7f5;
+            font-family: "Newsreader", Georgia, serif;
+            font-optical-sizing: auto;
+            text-align: center;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        /* The ring is part of the drawing, so the picture needs no frame. */
+        img {
+            display: block;
+            width: min(72vw, 56svh, 480px);
+            height: auto;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin-top: 0.7em;
+            font-size: clamp(38px, 5vw, 60px);
+            line-height: 1;
+            font-weight: 300;
+            letter-spacing: -0.02em;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <img src="./avatar.webp" width="1248" height="1248" alt="Oscar’s avatar, drawn by himself: a big smile, round glasses and black hair">
+        <h1>Oscar the Great</h1>
+    </main>
+</body>
+</html>
